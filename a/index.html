@@ -521,8 +521,35 @@ const saver = (() => {
         <div class="stack">${thumbs}</div><div class="pg"><i style="width:${n ? done / n * 100 : 0}%"></i></div><div class="pgl"><span>${done} di ${n}</span><span>circa ${est(n)}</span></div>
         <button class="btn plain" data-stop>Annulla</button>`;
       $('[data-stop]', el).onclick = () => { abort = true; history.back(); };
+    } else if (state === 'ready' && m === 'download') {
+      // Android: il primo tocco le scarica tutte; se il browser ne blocca qualcuna c'è il piano B qui sotto
+      el.innerHTML = `${head}<h3>Pronte</h3><p>${plural(ready.length, 'foto pronta', 'foto pronte')} per la tua Galleria.</p>
+        <div class="stack">${thumbs}</div>
+        <button class="btn warm" data-go>${ic('down')}Salva ${ready.length} foto</button>
+        <div class="tip">${ic('info')}<span>Se il telefono chiede di <b>consentire più download</b>, tocca <b>«Consenti»</b>.</span></div>`;
+      $('[data-go]', el).onclick = async () => {
+        $('[data-go]', el).disabled = true;
+        for (const f of ready) { save(f, f.name); await new Promise(r => setTimeout(r, 400)); }
+        state = 'check'; paint();
+      };
+    } else if (state === 'check') {
+      el.innerHTML = `${head}<h3>Le vedi tutte?</h3><p>Guarda nella Galleria, nell'album «Download»: ${ready.length === 2 ? 'ci devono essere tutte e 2' : `ce ne devono essere ${ready.length}`}.</p>
+        <div class="stack">${thumbs}</div>
+        <button class="btn warm" data-ok>${ic('check')}Sì, ci sono tutte</button>
+        <button class="btn plain" data-few>Ne vedo solo alcune</button>`;
+      $('[data-ok]', el).onclick = () => { state = 'done'; paint(); };
+      $('[data-few]', el).onclick = () => { state = 'one'; paint.k = 1; paint(); };
+    } else if (state === 'one') {
+      // alcuni browser lasciano partire un solo download per tocco: allora una per tocco, oppure tutte in un .zip
+      const k = paint.k || 0, N = ready.length;
+      el.innerHTML = `${head}<h3>Una per tocco</h3><p>Questo browser ne scarica una a ogni tocco${k === 1 ? ': la prima ce l\'hai già' : ''}. Tocca finché non arrivi in fondo.</p>
+        <div class="pg"><i style="width:${k / N * 100}%"></i></div><div class="pgl"><span>${k} di ${N}</span><span></span></div>
+        <button class="btn warm" data-one>${ic('down')}Salva la foto ${k + 1} di ${N}</button>
+        <button class="btn plain" data-zip>Scaricale tutte in un file .zip</button>`;
+      $('[data-one]', el).onclick = () => { const f = ready[k]; save(f, f.name); paint.k = k + 1; if (paint.k >= N) { state = 'done'; } paint(); };
+      $('[data-zip]', el).onclick = async () => { $('[data-zip]', el).disabled = true; save(await zip(ready.map(f => [f.name, f])), `${(A.titolo || 'album').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.zip`); paint.zip = true; state = 'done'; paint(); };
     } else if (state === 'ready') {
-      const g = ready.length > GROUP ? Math.ceil(ready.length / GROUP) : 1, gi = paint.g || 0, cnt = Math.min(GROUP, ready.length - gi * GROUP);
+      const g =ready.length > GROUP ? Math.ceil(ready.length / GROUP) : 1, gi = paint.g || 0, cnt = Math.min(GROUP, ready.length - gi * GROUP);
       el.innerHTML = `${head}<h3>${shareOnly ? 'Pronta da inviare' : 'Pronte'}</h3><p>${g > 1 ? `Gruppo ${gi + 1} di ${g}: iOS ne salva ${GROUP} alla volta.` : shareOnly ? 'Scegli a chi mandarla.' : `${plural(ready.length, 'foto pronta', 'foto pronte')} per la tua Galleria.`}</p>
         <div class="stack">${thumbs}</div>
         <button class="btn warm" data-go>${ic(shareOnly ? 'share' : 'down')}${shareOnly ? 'Invia' : `Salva ${cnt === 1 ? 'nella Galleria' : cnt + ' foto'}`}</button>
@@ -534,7 +561,7 @@ const saver = (() => {
         if (gi + 1 < g) { paint.g = gi + 1; paint(); } else { state = 'done'; paint(); }
       };
     } else if (state === 'done') {
-      const where = mode() === 'share' ? 'Le trovi nell\'app Foto.' : mode() === 'download' ? 'Le trovi nella Galleria, nell\'album «Download».' : 'Il file .zip è nella cartella Download.';
+      const where = paint.zip ? 'Il file .zip è nella cartella Download: aprilo con l\'app dei file e tocca «Estrai».' : mode() === 'share' ? 'Le trovi nell\'app Foto.' : mode() === 'download' ?'Le trovi nella Galleria, nell\'album «Download».' : 'Il file .zip è nella cartella Download.';
       el.innerHTML = `${head}<div class="okc">${ic('check')}</div><h3>${shareOnly ? 'Fatto' : n === 1 ? 'Salvata' : 'Salvate'}</h3><p>${shareOnly ? '' : where}</p>
         <button class="btn plain" data-ok>Fatto</button>`;
       $('[data-ok]', el).onclick = () => history.back();
@@ -544,10 +571,10 @@ const saver = (() => {
     }
   }
   async function run() {
-    abort = false; state = 'prep'; ready = []; paint.g = 0; paint(0);
+    abort = false; state = 'prep'; ready = []; paint.g = 0; paint.k = 0; paint.zip = false; paint(0);
     const m = mode();
     try {
-      if (m === 'download') {
+      if (m === 'download' && list.length === 1) {
         for (let j = 0; j < list.length; j++) { if (abort) return; const f = await getFile(list[j]); save(f, f.name); paint(j + 1); await new Promise(r => setTimeout(r, 350)); }
         state = 'done'; paint(); return;
       }
@@ -565,7 +592,7 @@ const saver = (() => {
       history.pushState({ sh: 1 }, ''); run();
     },
     close() { if (!el || !el.classList.contains('on')) return; abort = true; scrim.classList.remove('on'); el.classList.remove('on'); if (!$('.vw.on,.st.on')) document.body.classList.remove('lock'); if (state === 'done' && sel) selMode(false); },
-    demo(items, st, done) { if (!el) build(); list = items; state = st; scrim.classList.add('on'); el.classList.add('on'); if (st === 'ready') ready = items; paint(done); },   // per le prove
+    demo(items, st, done) { if (!el) build(); list = items; state = st; scrim.classList.add('on'); el.classList.add('on'); if (st === 'ready' || st === 'check' || st === 'one') ready = items; paint.k = 1; paint(done); },   // per le prove
   };
 })();
 
