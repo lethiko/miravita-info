@@ -237,7 +237,8 @@ async function load() {
   let r;
   try { r = await fetch(api(id)); }
   catch { return dead('Non riesco a collegarmi', 'Controlla la connessione e riprova.', true); }
-  if (r.status === 403 || r.status === 404) return dead('Questo link non è più attivo', 'Chi te l\'ha mandato può creartene uno nuovo dall\'app Miravita.');
+  if (r.status === 403 || r.status === 429) return dead('Google Drive è un po\' affollato', 'Riprova tra qualche minuto: le foto sono lì che ti aspettano.', true);
+  if (r.status === 404) return dead('Questo link non è più attivo', 'Chi te l\'ha mandato può creartene uno nuovo dall\'app Miravita.');
   if (!r.ok) return dead('Qualcosa non va', 'Google Drive non ha risposto. Riprova tra poco.', true);
   let a; try { a = await r.json(); } catch { return dead('Album non leggibile', 'Il link sembra rovinato. Chiedi di mandartelo di nuovo.'); }
   start(a);
@@ -491,7 +492,8 @@ const saver = (() => {
     if (A.originali && e.o && e.n) return e.n; return `${base} ${String(n).padStart(3, '0')}.${e.v && A.originali && e.o ? 'mp4' : 'jpg'}`; };
   async function getFile(e) {
     const useOrig = A.originali && e.o;
-    const url = DEMO ? e.p : api(useOrig ? e.o : e.p);
+    // le anteprime arrivano dal server delle immagini di Google (niente chiave, niente limiti dell'API); gli originali da Drive
+    const url = DEMO ? e.p : useOrig ? api(e.o) : `https://lh3.googleusercontent.com/d/${e.p}=s0`;
     const r = await fetch(url); if (!r.ok) throw new Error('http ' + r.status);
     const blob = await r.blob();
     if (useOrig) return new File([blob], fname(e, e.i + 1), { type: blob.type || 'application/octet-stream' });
