@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<meta name="theme-color" content="#0a0816">
+<meta name="color-scheme" content="dark">
+<title>Un album per te · Miravita</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Miravita">
+<meta property="og:title" content="Un album di foto per te">
+<meta property="og:description" content="Guardale e salvale nella tua Galleria. Niente app, niente account.">
+<meta property="og:image" content="https://lethiko.github.io/miravita-info/a/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="mark.png">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
+<link rel="preconnect" href="https://www.googleapis.com">
+<style>
+/* Pagina di chi riceve un link da Miravita (Condividi → link). Si apre quasi sempre da WhatsApp, sul telefono:
+   tutto è pensato per il pollice, per lo schermo verticale e per salvare le foto nella Galleria.
+   Legge album.json da Google Drive (file visibili solo a chi ha il link) e mostra solo quei file. */
+@font-face{font-family:Outfit;src:url(fonts/outfit-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--bg:#0a0816;--bg2:#110e22;--s:rgba(255,255,255,.045);--s2:rgba(255,255,255,.075);--s3:rgba(255,255,255,.11);--b:rgba(255,255,255,.08);--b2:rgba(255,255,255,.14);
+--t:#f4f1ff;--t2:#b9b1d6;--t3:#8a82a8;--green:#46e0a0;--lilac:#e7a6ff;
+--warm:linear-gradient(100deg,#ffb547,#ff6b5e 45%,#f0509e);--cool:linear-gradient(100deg,#c94ff0,#7d5cff 50%,#4a7dff);
+--full:linear-gradient(100deg,#ffb547,#ff6b5e 24%,#f0509e 46%,#9a55ff 72%,#4a7dff 90%,#38d1ff);--bar:linear-gradient(90deg,#7d5cff,#c94ff0 55%,#ff6b9a);
+--ease:cubic-bezier(.22,1,.36,1);--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;text-size-adjust:100%}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+img{display:block}
+.ic{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.f{fill:currentColor;stroke:none}
+.disp{font-family:Outfit,Inter,sans-serif;letter-spacing:-.02em}
+.btn{height:52px;padding:0 20px;border-radius:18px;font-weight:600;font-size:15.5px;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .18s var(--ease),opacity .2s;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.btn.warm{background:var(--warm);color:#1d0d12;box-shadow:0 14px 34px -14px rgba(255,107,94,.9)}
+.btn.glass{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.btn.cool{background:var(--cool);color:#fff;box-shadow:0 14px 34px -14px rgba(125,92,255,.9)}
+.btn.plain{background:var(--s2);border:1px solid var(--b2)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ── apertura ─────────────────────────────── */
+.hero{position:relative;height:100vh;height:100svh;min-height:560px;max-height:980px;overflow:hidden;background:var(--bg2)}
+.hero .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity 1.1s var(--ease),transform 2.4s var(--ease)}
+.hero .bg.ok{opacity:1;transform:none}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,22,.55) 0%,rgba(10,8,22,0) 20%,rgba(10,8,22,.15) 45%,rgba(10,8,22,.82) 74%,var(--bg) 100%)}
+.brand{position:absolute;top:calc(16px + var(--safe-t));left:20px;display:flex;align-items:center;gap:8px;opacity:.95}
+.brand img{height:19px;width:auto}
+.hb{position:absolute;left:0;right:0;bottom:0;padding:0 20px calc(22px + var(--safe-b));max-width:640px}
+.from{display:inline-flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:99px;background:rgba(10,8,22,.45);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:13.5px;color:var(--t2)}
+.from b{color:var(--t);font-weight:600}
+.ini{width:30px;height:30px;border-radius:50%;background:var(--full);display:grid;place-items:center;font:700 13.5px Outfit,sans-serif;color:#fff;box-shadow:inset 0 0 0 2px rgba(10,8,22,.35)}
+.hero h1{font:700 clamp(34px,9.6vw,52px)/1.02 Outfit,sans-serif;letter-spacing:-.025em;margin:14px 0 10px;text-shadow:0 4px 30px rgba(0,0,0,.45);text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:rgba(255,255,255,.86)}
+.meta span{display:inline-flex;align-items:center;gap:6px}.meta .ic{width:15px;height:15px;opacity:.8}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.acts .btn{min-width:0;padding:0 12px}
+.fine{margin-top:12px;font-size:12px;color:var(--t3);display:flex;gap:6px;align-items:center}
+.cue{display:flex;flex-direction:column;align-items:center;gap:2px;margin:18px auto 0;font-size:12px;color:var(--t3)}
+.cue .ic{width:18px;height:18px;animation:cue 1.6s var(--ease) 3 .8s}
+@keyframes cue{50%{transform:translateY(4px)}}
+
+/* ── barra in alto (dopo l'apertura) ───────── */
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + var(--safe-t)) 12px 10px 16px;background:rgba(10,8,22,.78);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid var(--b);transform:translateY(-110%);transition:transform .35s var(--ease)}
+.top.on{transform:none}
+.top .tt{flex:1;min-width:0}.top .tt b{display:block;font:600 15.5px Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .tt small{display:block;font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{height:38px;padding:0 14px;border-radius:13px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--b2)}
+.pill.warm{background:var(--warm);border:0;color:#1d0d12}
+.pill .ic{width:17px;height:17px}
+
+/* ── foto, giorno per giorno ───────────────── */
+.gal{max-width:1180px;margin:0 auto;padding:4px 0 0;scroll-margin-top:52px}
+.day{padding-top:18px;scroll-margin-top:52px}
+.dh{display:flex;align-items:baseline;gap:10px;padding:0 16px 10px}
+.dh h2{font:700 20px Outfit,sans-serif;letter-spacing:-.01em;margin:0}.dh span{font-size:12.5px;color:var(--t3);flex:1}
+.dh button{font-size:13px;font-weight:600;color:var(--lilac);display:none}.sel .dh button{display:block}
+.rows{display:flex;flex-direction:column;gap:3px;padding:0 3px}
+.row{display:flex;gap:3px}
+.t{position:relative;flex:none;overflow:hidden;border-radius:3px;background:linear-gradient(135deg,rgba(125,92,255,.14),rgba(240,80,158,.09))}
+.t img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s,transform .25s var(--ease),border-radius .25s}
+.t img.ok{opacity:1}
+.t .v{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:3px 7px 3px 5px;border-radius:8px;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.t .v .ic{width:12px;height:12px;fill:#fff;stroke:none}
+.t .ck{position:absolute;top:7px;left:7px;width:25px;height:25px;border-radius:50%;border:2px solid rgba(255,255,255,.9);background:rgba(0,0,0,.22);display:none;place-items:center;transition:transform .2s var(--ease)}
+.t .ck .ic{width:15px;height:15px;stroke-width:3;opacity:0}
+.sel .t .ck{display:grid}
+.t.on .ck{background:#7d5cff;border-color:#fff;transform:scale(1.06)}.t.on .ck .ic{opacity:1}
+.t.on img{transform:scale(.88);border-radius:12px}
+.t.on{background:rgba(125,92,255,.22)}
+@media(min-width:700px){.rows{padding:0 16px;gap:5px}.row{gap:5px}.t{border-radius:6px}.dh{padding:0 18px 12px}}
+
+.foot{margin:34px 16px calc(110px + var(--safe-b));padding:18px;border-radius:22px;background:var(--s);border:1px solid var(--b);display:flex;gap:14px;align-items:flex-start;font-size:12.5px;color:var(--t3);max-width:640px}
+.foot img{width:42px;height:auto;flex:none;margin-top:2px}.foot b{color:var(--t2);font-weight:600}
+@media(min-width:700px){.foot{margin-left:auto;margin-right:auto}}
+
+/* ── barra di selezione ────────────────────── */
+.selbar{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-b));z-index:6;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 8px;border-radius:22px;background:rgba(26,20,50,.96);border:1px solid rgba(214,160,255,.4);box-shadow:0 24px 60px -16px #000;transform:translateY(140%);transition:transform .4s var(--ease);max-width:560px;margin:0 auto}
+.sel .selbar{transform:none}
+.selbar .x{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--s2)}
+.selbar b{flex:1;font-size:14.5px}.selbar small{display:block;font-weight:400;font-size:12px;color:var(--t3)}
+.selbar .btn{height:46px;border-radius:15px}
+
+/* ── visualizzatore ────────────────────────── */
+.vw{position:fixed;inset:0;z-index:20;background:#05040b;display:none;touch-action:none}
+.vw.on{display:block}
+.trk{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}
+.trk::-webkit-scrollbar{display:none}
+.zoomed .trk{overflow:hidden;touch-action:none}
+.sl{flex:none;width:100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;position:relative;overflow:hidden}
+.sl img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .3s var(--ease);user-select:none;-webkit-user-drag:none}
+.sl .lo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:blur(12px);opacity:.6;transform:scale(1.02)}
+.sl .play{position:absolute;width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:rgba(10,8,22,.55);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sl .play .ic{width:28px;height:28px;fill:#fff;stroke:none;margin-left:4px}
+.sl .vnote{position:absolute;bottom:22%;font-size:12.5px;color:var(--t2);background:rgba(10,8,22,.6);padding:6px 12px;border-radius:10px}
+.sl video{max-width:100%;max-height:100%}
+.vh,.vb{position:absolute;left:0;right:0;display:flex;align-items:center;gap:10px;transition:opacity .25s;z-index:2}
+.vh{top:0;padding:calc(10px + var(--safe-t)) 10px 26px;background:linear-gradient(180deg,rgba(5,4,11,.75),rgba(5,4,11,0))}
+.vb{bottom:0;padding:26px 16px calc(16px + var(--safe-b));background:linear-gradient(0deg,rgba(5,4,11,.85),rgba(5,4,11,0));justify-content:center}
+.bare .vh,.bare .vb{opacity:0;pointer-events:none}
+.ib{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.ib .ic{width:22px;height:22px}
+.vh .wh{flex:1;min-width:0}.vh .wh b{display:block;font-size:14.5px;font-weight:600}.vh .wh small{font-size:12px;color:var(--t3)}
+.vb .btn{height:50px;min-width:136px}
+
+/* ── Rivivi (storia) ───────────────────────── */
+.st{position:fixed;inset:0;z-index:25;background:#000;display:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+.st.on{display:block}
+.st .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s}
+.st .ph.cur{opacity:1;animation:kb 5.2s linear both}
+.st.paused .ph.cur{animation-play-state:paused}
+@keyframes kb{from{transform:scale(1.12) translate(1.5%,1%)}to{transform:scale(1) translate(0,0)}}
+@media (prefers-reduced-motion:reduce){.st .ph.cur{animation:none}.hero .bg{transition:none}}
+.st .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 62%,rgba(0,0,0,.72))}
+.segs{position:absolute;top:calc(10px + var(--safe-t));left:10px;right:10px;display:flex;gap:3px;z-index:2}
+.segs i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}
+.segs i b{display:block;height:100%;width:0;background:#fff}
+.st .hd{position:absolute;top:calc(22px + var(--safe-t));left:14px;right:8px;display:flex;align-items:center;gap:10px;z-index:2}
+.st .hd .wh{flex:1;font-size:13.5px}.st .hd .wh small{display:block;color:rgba(255,255,255,.7);font-size:12px}
+.st .cap{position:absolute;left:20px;right:20px;bottom:calc(30px + var(--safe-b));z-index:2}
+.st .cap small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.st .cap div{font:700 28px/1.1 Outfit,sans-serif;letter-spacing:-.02em;margin-top:4px;text-shadow:0 3px 20px rgba(0,0,0,.5)}
+.st .zl,.st .zr{position:absolute;top:0;bottom:0;z-index:1}.st .zl{left:0;width:34%}.st .zr{right:0;width:66%}
+.st .end{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center;background:rgba(10,8,22,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.st.fin .end{display:flex}
+.st .end h3{font:700 30px Outfit,sans-serif;margin:6px 0 0}.st .end p{margin:0 0 14px;color:var(--t2)}
+.st .end .btn{width:min(320px,100%)}
+
+/* ── foglio «Salva» ─────────────────────────── */
+.scrim{position:fixed;inset:0;z-index:30;background:rgba(4,3,12,.6);opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:560px;margin:0 auto;padding:10px 20px calc(22px + var(--safe-b));border-radius:28px 28px 0 0;background:linear-gradient(180deg,#1d1638,#130f26);border:1px solid var(--b2);border-bottom:0;transform:translateY(105%);transition:transform .42s var(--ease)}
+.sheet.on{transform:none}
+.grab{width:40px;height:4.5px;border-radius:4px;background:rgba(255,255,255,.22);margin:0 auto 16px}
+.sheet h3{font:700 22px Outfit,sans-serif;margin:0}
+.sheet p{margin:6px 0 0;color:var(--t2);font-size:14px}
+.stack{display:flex;margin:18px 0 4px;height:76px}
+.stack img{width:62px;height:76px;object-fit:cover;border-radius:12px;border:2px solid #1a1433;margin-left:-18px;box-shadow:0 8px 20px -6px #000}
+.stack img:first-child{margin-left:0}
+.pg{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:18px 0 8px}
+.pg i{display:block;height:100%;width:0;background:var(--bar);border-radius:6px;transition:width .3s var(--ease)}
+.pgl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--t3)}
+.sheet .btn{width:100%;margin-top:18px}
+.tip{display:flex;gap:10px;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--s);border:1px solid var(--b);font-size:13px;color:var(--t2)}
+.tip .ic{color:var(--lilac);margin-top:1px}
+.okc{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(70,224,160,.14);border:1px solid rgba(70,224,160,.45);margin-bottom:14px}
+.okc .ic{width:30px;height:30px;color:var(--green);stroke-width:2.4}
+
+/* ── stati ──────────────────────────────────── */
+.dead{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 28px}
+.dead .orb{width:96px;height:96px;border-radius:32px;display:grid;place-items:center;background:var(--s);border:1px solid var(--b2);margin-bottom:22px;position:relative}
+.dead .orb img{width:54px}
+.dead h1{font:700 28px/1.1 Outfit,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.dead p{color:var(--t2);max-width:360px;margin:0}
+.dead .btn{margin-top:24px}
+.skel{position:absolute;inset:0;background:linear-gradient(110deg,#110e22 30%,#1b1636 45%,#110e22 60%);background-size:300% 100%;animation:sk 1.4s linear 4}
+@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));z-index:40;transform:translate(-50%,12px);padding:12px 16px;border-radius:15px;background:rgba(32,25,60,.98);border:1px solid rgba(70,224,160,.45);font-size:13.5px;opacity:0;transition:opacity .3s,transform .3s var(--ease);pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app"><div class="hero"><div class="skel"></div></div></div>
+<script>
+'use strict';
+// Chiave API pubblica: vale solo per la Drive API e solo da questo sito (si crea nel progetto Cloud di Miravita).
+const KEY = 'AIzaSyCBxWizVLUdYyGQyBQKChUfCOY9VOp0A0Q';
+const DEMO = /^#demo/.test(location.hash);
+const api = (id) => `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${KEY}`;
+const pic = (e, w) => DEMO ? e.p : `https://lh3.googleusercontent.com/d/${e.p}=w${w}`;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// nella demo si può fingere un iPhone (#demo/...&ios) o un Android (#demo/...&android) per vedere i due modi di salvare
+const IOS = /&ios/.test(location.hash) || (!/&android/.test(location.hash) && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)));
+const MOBILE = IOS || /&android/.test(location.hash) || /Android|Mobi/i.test(navigator.userAgent);
+const M = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const G = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+const D = (ms) => new Date(ms);                       // le date sono ore locali scritte come UTC: si leggono in UTC
+const day = (ms) => { const d = D(ms); return `${d.getUTCDate()} ${M[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const dayKey = (ms) => ms ? D(ms).toISOString().slice(0, 10) : 'x';
+const dayTitle = (ms) => { if (!ms) return 'Senza data'; const d = D(ms); return `${G[d.getUTCDay()]} ${d.getUTCDate()} ${M[d.getUTCMonth()]}`; };
+const hhmm = (ms) => { const d = D(ms); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+const range = (a, b) => { const x = D(a), y = D(b);
+  if (day(a) === day(b)) return day(a);
+  if (x.getUTCFullYear() === y.getUTCFullYear() && x.getUTCMonth() === y.getUTCMonth()) return `${x.getUTCDate()}–${day(b)}`;
+  if (x.getUTCFullYear() === y.getUTCFullYear()) return `${x.getUTCDate()} ${M[x.getUTCMonth()]} – ${day(b)}`;
+  return `${day(a)} – ${day(b)}`; };
+const dur = (s) => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const I = {
+  play: '<path d="M7 4.5v15l12.5-7.5z"/>', down: '<path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/>', share: '<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
+  img: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="m20.5 15-4.5-4.5L6 20"/>', chev: '<path d="m6 9 6 6 6-6"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sel: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-4.8"/>', info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  spark: '<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.9L12 18.5l-1.8-5.8L4.5 10.8 10.2 9z"/>', wifi: '<path d="M2.5 9a15 15 0 0 1 19 0M6 12.8a10 10 0 0 1 12 0M9.5 16.5a4.5 4.5 0 0 1 5 0"/><circle cx="12" cy="19.6" r=".9"/>',
+};
+const ic = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+let toastT;
+const toast = (t) => { let e = $('.toast'); if (!e) { e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); };
+
+function dead(title, text, retry) {
+  document.body.className = '';
+  $('#app').innerHTML = `<div class="dead"><div class="orb"><img src="mark.png" alt="Miravita"></div><h1>${title}</h1><p>${text}</p>${retry ? `<button class="btn plain" id="retry">Riprova</button>` : ''}</div>`;
+  if (retry) $('#retry').onclick = () => { $('#app').innerHTML = '<div class="hero"><div class="skel"></div></div>'; load(); };
+}
+
+async function load() {
+  if (DEMO) return window.MV_DEMO ? window.MV_DEMO(start) : dead('Demo non trovata', 'Manca demo.js accanto a questa pagina.');
+  const id = location.hash.slice(1).split(/[?&/]/)[0];
+  if (!/^[\w-]{10,}$/.test(id)) return dead('Album non trovato', 'Il link sembra incompleto. Chiedi a chi te l\'ha mandato di inviartelo di nuovo.');
+  let r;
+  try { r = await fetch(api(id)); }
+  catch { return dead('Non riesco a collegarmi', 'Controlla la connessione e riprova.', true); }
+  if (r.status === 403 || r.status === 404) return dead('Questo link non è più attivo', 'Chi te l\'ha mandato può creartene uno nuovo dall\'app Miravita.');
+  if (!r.ok) return dead('Qualcosa non va', 'Google Drive non ha risposto. Riprova tra poco.', true);
+  let a; try { a = await r.json(); } catch { return dead('Album non leggibile', 'Il link sembra rovinato. Chiedi di mandartelo di nuovo.'); }
+  start(a);
+}
+
+// ───────────────────────────────────────────── pagina
+let A, ELS, sel = null;
+function start(a) {
+  A = a;
+  if (a.scade && a.scade < Date.now()) return dead('Questo link è scaduto', `«${esc(a.titolo)}» si poteva vedere fino al ${day(a.scade)}. Chiedi${a.da ? ' a ' + esc(a.da) : ''} un link nuovo.`);
+  ELS = (a.elementi || []).map((e, i) => ({ ...e, i })).sort((x, y) => (x.t || 0) - (y.t || 0)).map((e, i) => ({ ...e, i }));
+  if (!ELS.length) return dead('Album vuoto', 'In questo album non c\'è più niente da vedere.');
+  const nV = ELS.filter(e => e.v).length, nP = ELS.length - nV;
+  const ts = ELS.map(e => e.t).filter(Boolean);
+  const when = ts.length ? range(Math.min(...ts), Math.max(...ts)) : '';
+  const cover = ELS.find(e => e.p === a.copertina) || ELS.find(e => !e.v) || ELS[0];
+  const who = (a.da || '').trim();
+  document.title = `${a.titolo} · Miravita`;
+  const qual = a.originali ? 'Originali a piena qualità' : 'Foto in alta qualità';
+  const scade = a.scade ? `il link scade il ${day(a.scade)}` : 'il link non scade';
+  const days = [];
+  for (const e of ELS) { const k = dayKey(e.t); if (!days.length || days[days.length - 1].k !== k) days.push({ k, t: e.t, items: [] }); days[days.length - 1].items.push(e); }
+
+  $('#app').innerHTML = `
+  <section class="hero">
+    <img class="bg" src="${pic(cover, 1600)}" alt="">
+    <div class="veil"></div>
+    <div class="brand"><img src="wordmark.png" alt="Miravita"></div>
+    <div class="hb">
+      <div class="from"><span class="ini">${esc((who || 'M')[0].toUpperCase())}</span><span>${who ? `<b>${esc(who)}</b> ti ha mandato` : 'Ti hanno mandato'}</span></div>
+      <h1>${esc(a.titolo)}</h1>
+      <div class="meta">${when ? `<span>${ic('cal')}${when}</span>` : ''}<span>${ic('img')}${[nP && plural(nP, 'foto', 'foto'), nV && plural(nV, 'video', 'video')].filter(Boolean).join(' e ')}</span></div>
+      <div class="acts">
+        <button class="btn warm" id="story">${ic('play','f')}Rivivi</button>
+        <button class="btn glass" id="saveAll">${ic('down')}Salva tutte</button>
+      </div>
+      <div class="fine">${ic('lock')}<span>${qual} · ${scade}</span></div>
+      <button class="cue" id="cue" aria-label="Guarda tutte le foto"><span>Tutte le foto</span>${ic('chev')}</button>
+    </div>
+  </section>
+  <header class="top" id="top"><div class="tt"><b>${esc(a.titolo)}</b><small>${ELS.length === 1 ? '1 elemento' : ELS.length + ' elementi'}${when ? ' · ' + when : ''}</small></div>
+    <button class="pill" id="pick">${ic('sel')}Seleziona</button><button class="pill warm" id="saveAll2" aria-label="Salva tutte">${ic('down')}</button></header>
+  <main class="gal" id="gal">${days.map((d, di) => `<section class="day" data-d="${di}"><div class="dh"><h2>${dayTitle(d.t)}</h2><span>${plural(d.items.length, 'elemento', 'elementi')}</span><button data-dsel="${di}">Tutte</button></div><div class="rows"></div></section>`).join('')}</main>
+  <footer class="foot"><img src="mark.png" alt=""><div><b>${who ? esc(who) + ' ha' : 'Hanno'} condiviso questo album con Miravita.</b><br>La pagina è privata: la vede solo chi ha il link e non compare su Google. ${a.scade ? `Il link funziona fino al ${day(a.scade)}.` : ''}</div></footer>
+  <div class="selbar" id="selbar"><button class="x" id="selx" aria-label="Annulla">${ic('x')}</button><b id="seln">Tocca le foto da salvare<small>oppure «Tutte» accanto al giorno</small></b><button class="btn warm" id="selsave" disabled>${ic('down')}Salva</button></div>`;
+  const bg = $('.hero .bg'); bg.onload = () => bg.classList.add('ok'); if (bg.complete) bg.classList.add('ok');
+
+  layout(days);
+  let lw = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - lw) > 30) { lw = innerWidth; layout(days); } });
+  const hero = $('.hero'), top = $('#top');
+  new IntersectionObserver(([en]) => top.classList.toggle('on', !en.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(hero);
+  $('#cue').onclick = () => $('#gal').scrollIntoView({ behavior: 'smooth' });
+  $('#story').onclick = () => story.open(0);
+  $('#saveAll').onclick = $('#saveAll2').onclick = () => saver.open(ELS);
+  $('#pick').onclick = () => selMode(!sel);
+  $('#selx').onclick = () => selMode(false);
+  $('#selsave').onclick = () => sel.size && saver.open(ELS.filter(e => sel.has(e.i)));
+  $('#gal').addEventListener('click', (ev) => {
+    const ds = ev.target.closest('[data-dsel]'); if (ds) { const items = days[+ds.dataset.dsel].items; const all = items.every(e => sel.has(e.i)); items.forEach(e => all ? sel.delete(e.i) : sel.add(e.i)); paintSel(); return; }
+    const t = ev.target.closest('.t'); if (!t) return;
+    const i = +t.dataset.i;
+    if (sel) { sel.has(i) ? sel.delete(i) : sel.add(i); paintSel(); } else viewer.open(i);
+  });
+  // tieni premuto su una foto: parte la selezione
+  let lp; $('#gal').addEventListener('pointerdown', (ev) => { const t = ev.target.closest('.t'); if (!t || sel) return; lp = setTimeout(() => { selMode(true); sel.add(+t.dataset.i); paintSel(); navigator.vibrate?.(15); t.dataset.skip = 1; }, 480); });
+  ['pointerup', 'pointercancel', 'pointermove'].forEach(k => $('#gal').addEventListener(k, (ev) => { if (k !== 'pointermove' || Math.abs(ev.movementY) > 3) clearTimeout(lp); }));
+  $('#gal').addEventListener('click', (ev) => { const t = ev.target.closest('.t'); if (t && t.dataset.skip) { delete t.dataset.skip; ev.stopImmediatePropagation(); } }, true);
+  addEventListener('popstate', () => { viewer.close(true); story.close(true); saver.close(true); });
+  if (DEMO) { window.__saverDemo = (idx, st, done) => saver.demo(ELS.filter(e => idx.includes(e.i)), st, done); window.__story = story; window.MV_DEMO_VIEW && window.MV_DEMO_VIEW(); }
+}
+
+// righe giustificate: ogni foto con le sue proporzioni, righe alte ~140 px sul telefono
+function layout(days) {
+  const W = Math.min(innerWidth, 1180) - (innerWidth >= 700 ? 32 : 6), gap = innerWidth >= 700 ? 5 : 3, H = innerWidth >= 700 ? 230 : innerWidth >= 400 ? 150 : 132;
+  const io = layout.io || (layout.io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) return; const im = en.target; im.src = im.dataset.src; im.onload = () => im.classList.add('ok'); io.unobserve(im); }), { rootMargin: '600px 0px' }));
+  const dpr = Math.min(devicePixelRatio || 1, 3);
+  $$('.day').forEach((sec, di) => {
+    const items = days[di].items, rows = []; let row = [], sum = 0;
+    for (const e of items) {
+      const r = Math.max(.42, Math.min(2.6, e.w && e.h ? e.w / e.h : 1.33));
+      row.push([e, r]); sum += r;
+      if (sum * H + gap * (row.length - 1) >= W) { rows.push([row, sum, true]); row = []; sum = 0; }
+    }
+    if (row.length) rows.push([row, sum, false]);
+    sec.querySelector('.rows').innerHTML = rows.map(([row, sum, full]) => {
+      let h = (W - gap * (row.length - 1)) / sum; if (!full) h = Math.min(h, H * 1.25);
+      return `<div class="row">${row.map(([e, r]) => { const w = Math.floor(h * r), tw = Math.min(1600, Math.ceil(Math.max(w, h) * dpr / 100) * 100);
+        return `<button class="t${sel && sel.has(e.i) ? ' on' : ''}" data-i="${e.i}" style="width:${w}px;height:${Math.round(h)}px" aria-label="${e.v ? 'Video' : 'Foto'} ${e.i + 1}"><img alt="" data-src="${pic(e, tw)}">${e.v ? `<span class="v">${ic('play')}${e.d ? dur(e.d) : ''}</span>` : ''}<span class="ck">${ic('check')}</span></button>`; }).join('')}</div>`;
+    }).join('');
+    sec.querySelectorAll('img[data-src]').forEach(im => io.observe(im));
+  });
+}
+
+function selMode(on) {
+  sel = on ? new Set() : null;
+  document.body.classList.toggle('sel', !!on);
+  $('#pick').innerHTML = on ? `${ic('x')}Annulla` : `${ic('sel')}Seleziona`;
+  if (on && $('.hero').getBoundingClientRect().bottom > 120) $('#gal').scrollIntoView({ behavior: 'smooth' });
+  paintSel();
+}
+function paintSel() {
+  $$('.t').forEach(t => t.classList.toggle('on', !!sel && sel.has(+t.dataset.i)));
+  if (!sel) return;
+  const n = sel.size;
+  $('#seln').innerHTML = n ? `${plural(n, 'selezionata', 'selezionate')}<small>Tocca ancora per togliere</small>` : 'Tocca le foto da salvare<small>oppure «Tutte» accanto al giorno</small>';
+  $('#selsave').disabled = !n;
+}
+
+// ───────────────────────────────────────────── visualizzatore
+const viewer = (() => {
+  let el, cur = 0, zoom = 1, tx = 0, ty = 0;
+  function build() {
+    el = document.createElement('div'); el.className = 'vw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Foto');
+    el.innerHTML = `<div class="trk">${ELS.map(e => `<div class="sl" data-i="${e.i}"></div>`).join('')}</div>
+      <div class="vh"><button class="ib" data-x aria-label="Chiudi">${ic('x')}</button><div class="wh"><b></b><small></small></div></div>
+      <div class="vb"><button class="btn warm" data-save>${ic('down')}Salva</button>${navigator.share ? `<button class="btn glass" data-share>${ic('share')}Invia</button>` : ''}</div>`;
+    document.body.append(el);
+    const trk = $('.trk', el);
+    trk.addEventListener('scroll', () => { const i = Math.round(trk.scrollLeft / trk.clientWidth); if (i !== cur) { cur = i; paint(); } }, { passive: true });
+    $('[data-x]', el).onclick = () => history.back();
+    $('[data-save]', el).onclick = () => saver.open([ELS[cur]]);
+    const sh = $('[data-share]', el); if (sh) sh.onclick = () => saver.open([ELS[cur]], true);
+    // tocco: mostra/nasconde i comandi · doppio tocco: zoom · trascina in giù: chiude
+    let lastTap = 0, y0 = null, x0 = 0, dy = 0, moved = false;
+    el.addEventListener('click', (ev) => {
+      if (ev.target.closest('button,video')) return;
+      const now = Date.now();
+      if (now - lastTap < 300) { lastTap = 0; clearTimeout(el._t); toggleZoom(ev); return; }
+      lastTap = now; el._t = setTimeout(() => el.classList.toggle('bare'), 260);
+    });
+    el.addEventListener('touchstart', (ev) => { if (ev.touches.length !== 1) return; y0 = ev.touches[0].clientY; x0 = ev.touches[0].clientX; dy = 0; moved = false; }, { passive: true });
+    el.addEventListener('touchmove', (ev) => {
+      if (y0 == null || ev.touches.length !== 1) return;
+      const p = ev.touches[0], ddx = p.clientX - x0, ddy = p.clientY - y0;
+      if (zoom > 1) { tx += ddx; ty += ddy; x0 = p.clientX; y0 = p.clientY; applyZoom(); ev.preventDefault(); return; }
+      if (!moved && Math.abs(ddy) > 12 && Math.abs(ddy) > Math.abs(ddx) * 1.3) moved = true;
+      if (moved) { dy = ddy; const s = slide(); s.style.transform = `translateY(${dy}px) scale(${1 - Math.min(Math.abs(dy), 400) / 1600})`; el.style.background = `rgba(5,4,11,${1 - Math.min(Math.abs(dy), 300) / 450})`; ev.preventDefault(); }
+    }, { passive: false });
+    el.addEventListener('touchend', () => {
+      if (moved) { const s = slide(); if (Math.abs(dy) > 110) history.back(); else { s.style.transition = 'transform .3s var(--ease)'; s.style.transform = ''; el.style.background = ''; setTimeout(() => s.style.transition = '', 320); } }
+      y0 = null; moved = false;
+    });
+    addEventListener('keydown', (ev) => { if (!el.classList.contains('on')) return; if (ev.key === 'ArrowRight') go(cur + 1); if (ev.key === 'ArrowLeft') go(cur - 1); if (ev.key === 'Escape') history.back(); });
+  }
+  const slide = () => $$('.sl', el)[cur];
+  function toggleZoom(ev) {
+    const im = $('img:not(.lo)', slide()); if (!im) return;
+    if (zoom > 1) { zoom = 1; tx = ty = 0; } else { zoom = 2.4; const r = im.getBoundingClientRect(); tx = (r.left + r.width / 2 - ev.clientX) * 1.4; ty = (r.top + r.height / 2 - ev.clientY) * 1.4; }
+    applyZoom();
+  }
+  function applyZoom() { const im = $('img:not(.lo)', slide()); if (im) im.style.transform = zoom > 1 ? `translate(${tx}px,${ty}px) scale(${zoom})` : ''; el.classList.toggle('zoomed', zoom > 1); }
+  function fill(i) {
+    const s = $$('.sl', el)[i]; if (!s || s.dataset.ok) return; s.dataset.ok = 1;
+    const e = ELS[i];
+    s.innerHTML = `<img class="lo" src="${pic(e, 400)}" alt=""><img src="${pic(e, 1600)}" alt="${e.v ? 'Video' : 'Foto'} ${i + 1}">` +
+      (e.v ? (A.originali && e.o ? `<button class="play" aria-label="Guarda il video">${ic('play')}</button>` : `<span class="vnote">Anteprima del video</span>`) : '');
+    const big = $('img:not(.lo)', s); big.onload = () => { const lo = $('.lo', s); if (lo) lo.remove(); };
+    const pl = $('.play', s); if (pl) pl.onclick = () => { s.innerHTML = `<video src="${DEMO ? '' : api(e.o)}" controls autoplay playsinline poster="${pic(e, 1600)}"></video>`; };
+  }
+  function paint() {
+    zoom = 1; tx = ty = 0; $$('.sl img', el).forEach(im => im.style.transform = ''); el.classList.remove('zoomed');
+    $$('.sl video', el).forEach(v => v.pause());
+    for (let k = cur - 2; k <= cur + 2; k++) if (k >= 0 && k < ELS.length) fill(k);
+    const e = ELS[cur];
+    $('.wh b', el).textContent = `${cur + 1} di ${ELS.length}`;
+    $('.wh small', el).textContent = e.t ? `${dayTitle(e.t)} · ${hhmm(e.t)}` : '';
+  }
+  function go(i) { i = Math.max(0, Math.min(ELS.length - 1, i)); $('.trk', el).scrollTo({ left: i * $('.trk', el).clientWidth, behavior: 'smooth' }); }
+  return {
+    open(i) {
+      if (!el) build();
+      cur = i; el.classList.add('on'); el.classList.remove('bare'); document.body.classList.add('lock');
+      history.pushState({ v: 1 }, '');
+      const trk = $('.trk', el); trk.style.scrollSnapType = 'none'; trk.scrollLeft = i * trk.clientWidth; trk.style.scrollSnapType = '';
+      paint();
+    },
+    close(fromPop) { if (!el || !el.classList.contains('on')) return; el.classList.remove('on'); document.body.classList.remove('lock'); $$('.sl video', el).forEach(v => v.pause()); const t = $(`.t[data-i="${cur}"]`); if (t) t.scrollIntoView({ block: 'center' }); },
+  };
+})();
+
+// ───────────────────────────────────────────── Rivivi: le foto come una storia
+const story = (() => {
+  let el, list = [], k = 0, t0 = 0, left = 0, raf, paused = false;
+  const LEN = 5000;
+  function build() {
+    el = document.createElement('div'); el.className = 'st'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Rivivi');
+    document.body.append(el);
+  }
+  function render() {
+    el.innerHTML = `${list.map((e, j) => `<img class="ph" data-j="${j}" alt="" ${j < 2 ? `src="${pic(e, 1600)}"` : `data-src="${pic(e, 1600)}"`}>`).join('')}
+      <div class="sh"></div><div class="segs">${list.map(() => '<i><b></b></i>').join('')}</div>
+      <div class="hd"><span class="ini">${esc((A.da || 'M')[0].toUpperCase())}</span><div class="wh"><b>${esc(A.titolo)}</b><small></small></div><button class="ib" data-x aria-label="Chiudi" style="background:none">${ic('x')}</button></div>
+      <div class="cap"><small></small><div></div></div><div class="zl"></div><div class="zr"></div>
+      <div class="end"><img src="mark.png" alt="" style="width:64px"><h3>Fine</h3><p>${plural(ELS.length, 'ricordo', 'ricordi')} in questo album</p>
+        <button class="btn warm" data-all>${ic('down')}Salva tutte</button><button class="btn plain" data-grid>Guarda tutte le foto</button><button class="btn plain" data-again style="background:none;border:0;height:40px">Rivedi dall'inizio</button></div>`;
+    $('[data-x]', el).onclick = () => history.back();
+    $('[data-all]', el).onclick = () => saver.open(ELS);
+    $('[data-grid]', el).onclick = () => { history.back(); setTimeout(() => $('#gal').scrollIntoView({ behavior: 'smooth' }), 60); };
+    $('[data-again]', el).onclick = () => { el.classList.remove('fin'); show(0); };
+    $('.zl', el).onclick = () => show(k - 1);
+    $('.zr', el).onclick = () => { if (!held) show(k + 1); };
+    let held = false, ht;
+    el.onpointerdown = (ev) => { if (ev.target.closest('button')) return; held = false; ht = setTimeout(() => { held = true; pause(true); }, 220); };
+    el.onpointerup = el.onpointercancel = () => { clearTimeout(ht); if (held) { pause(false); setTimeout(() => held = false, 50); } };
+  }
+  function pause(p) { if (p === paused) return; paused = p; el.classList.toggle('paused', p); if (p) { left = Math.max(0, LEN - (performance.now() - t0)); cancelAnimationFrame(raf); } else { t0 = performance.now() - (LEN - left); tick(); } }
+  function show(j) {
+    if (j < 0) j = 0;
+    if (j >= list.length) { el.classList.add('fin'); cancelAnimationFrame(raf); return; }
+    k = j; paused = false; el.classList.remove('paused');
+    const phs = $$('.ph', el);
+    phs.forEach((p, n) => { p.classList.toggle('cur', n === k); if (n <= k + 2 && p.dataset.src) { p.src = p.dataset.src; delete p.dataset.src; } });
+    const cur = phs[k]; cur.style.animation = 'none'; cur.offsetWidth; cur.style.animation = '';
+    $$('.segs b', el).forEach((b, n) => b.style.width = n < k ? '100%' : '0');
+    const e = list[k];
+    $('.cap small', el).textContent = e.t ? dayTitle(e.t) : '';
+    $('.cap div', el).textContent = e.t ? hhmm(e.t) : '';
+    $('.hd small', el).textContent = `${k + 1} di ${list.length}`;
+    t0 = performance.now(); cancelAnimationFrame(raf); tick();
+  }
+  function tick() {
+    raf = requestAnimationFrame(() => {
+      if (paused) return;
+      const p = Math.min(1, (performance.now() - t0) / LEN);
+      const b = $$('.segs b', el)[k]; if (b) b.style.width = (p * 100) + '%';
+      if (p >= 1) show(k + 1); else tick();
+    });
+  }
+  return {
+    open(from) {
+      if (!el) build();
+      const ph = ELS.filter(e => !e.v); const src = ph.length ? ph : ELS;
+      const n = Math.min(24, src.length); list = Array.from({ length: n }, (_, j) => src[Math.floor((j + .5) * src.length / n)]);
+      render(); el.classList.add('on'); el.classList.remove('fin'); document.body.classList.add('lock');
+      history.pushState({ s: 1 }, ''); show(from || 0);
+    },
+    close() { if (!el || !el.classList.contains('on')) return; cancelAnimationFrame(raf); el.classList.remove('on'); if (!$('.vw.on')) document.body.classList.remove('lock'); },
+    pauseAt(j, p) { show(j); pause(true); const b = $$('.segs b', el)[j]; if (b) b.style.width = p * 100 + '%'; },   // per le prove
+  };
+})();
+
+// ───────────────────────────────────────────── Salva nella Galleria
+// iPhone: le foto si preparano qui (JPEG), poi un tocco apre il menu di iOS con «Salva immagini» (a gruppi di 20).
+// Android: ogni foto si scarica come JPEG e compare nella Galleria (album Download). Computer: un file .zip.
+const saver = (() => {
+  let el, scrim, list = [], ready = [], state = 'idle', abort = false, shareOnly = false;
+  const GROUP = 20;
+  const canShareFiles = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } };
+  const mode = () => (IOS || shareOnly) && (canShareFiles() || DEMO) ? 'share' : MOBILE ? 'download' : 'zip';
+  const fname = (e, n) => { const base = (A.titolo || 'Miravita').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 50) || 'Miravita';
+    if (A.originali && e.o && e.n) return e.n; return `${base} ${String(n).padStart(3, '0')}.${e.v && A.originali && e.o ? 'mp4' : 'jpg'}`; };
+  async function getFile(e) {
+    const useOrig = A.originali && e.o;
+    const url = DEMO ? e.p : api(useOrig ? e.o : e.p);
+    const r = await fetch(url); if (!r.ok) throw new Error('http ' + r.status);
+    const blob = await r.blob();
+    if (useOrig) return new File([blob], fname(e, e.i + 1), { type: blob.type || 'application/octet-stream' });
+    // le anteprime sono WebP: in JPEG si aprono ovunque (e su WhatsApp non diventano adesivi)
+    const bmp = await createImageBitmap(blob).catch(() => null);
+    const src = bmp || await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = URL.createObjectURL(blob); });
+    const w = src.width || 1600, h = src.height || 1200;
+    const c = document.createElement('canvas'); c.width = DEMO ? 1600 : w; c.height = DEMO ? 1200 : h;
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const jpg = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .92));
+    return new File([jpg], fname(e, e.i + 1), { type: 'image/jpeg' });
+  }
+  function build() {
+    scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.onclick = () => history.back();
+    el = document.createElement('div'); el.className = 'sheet'; el.setAttribute('role', 'dialog');
+    document.body.append(scrim, el);
+  }
+  const est = (n) => { const mb = Math.max(1, Math.round(n * (A.originali ? 2.5 : .45))); return mb >= 1000 ? (mb / 1000).toFixed(1).replace('.', ',') + ' GB' : mb + ' MB'; };
+  function paint(done = 0) {
+    const n = list.length, m = mode(), thumbs = list.slice(0, 5).map(e => `<img src="${pic(e, 200)}" alt="">`).join('');
+    const what = list.every(e => e.v) ? plural(n, 'video', 'video') : n === 1 ? (list[0].v ? 'il video' : 'la foto') : `${n} ${list.some(e => e.v) ? 'elementi' : 'foto'}`;
+    const head = `<div class="grab"></div>`;
+    if (state === 'prep') {
+      el.innerHTML = `${head}<h3>Preparo ${what}</h3><p>${m === 'zip' ? 'Le metto in un unico file .zip.' : 'Ci vuole poco: tieni aperta questa pagina.'}</p>
+        <div class="stack">${thumbs}</div><div class="pg"><i style="width:${n ? done / n * 100 : 0}%"></i></div><div class="pgl"><span>${done} di ${n}</span><span>circa ${est(n)}</span></div>
+        <button class="btn plain" data-stop>Annulla</button>`;
+      $('[data-stop]', el).onclick = () => { abort = true; history.back(); };
+    } else if (state === 'ready') {
+      const g = ready.length > GROUP ? Math.ceil(ready.length / GROUP) : 1, gi = paint.g || 0, cnt = Math.min(GROUP, ready.length - gi * GROUP);
+      el.innerHTML = `${head}<h3>${shareOnly ? 'Pronta da inviare' : 'Pronte'}</h3><p>${g > 1 ? `Gruppo ${gi + 1} di ${g}: iOS ne salva ${GROUP} alla volta.` : shareOnly ? 'Scegli a chi mandarla.' : `${plural(ready.length, 'foto pronta', 'foto pronte')} per la tua Galleria.`}</p>
+        <div class="stack">${thumbs}</div>
+        <button class="btn warm" data-go>${ic(shareOnly ? 'share' : 'down')}${shareOnly ? 'Invia' : `Salva ${cnt === 1 ? 'nella Galleria' : cnt + ' foto'}`}</button>
+        ${shareOnly ? '' : `<div class="tip">${ic('info')}<span>Nel menu che si apre tocca <b>«Salva ${cnt === 1 ? 'immagine' : cnt + ' immagini'}»</b>: finiscono nell'app Foto.</span></div>`}`;
+      $('[data-go]', el).onclick = async () => {
+        const files = ready.slice(gi * GROUP, gi * GROUP + GROUP);
+        try { await navigator.share({ files, ...(shareOnly ? { title: A.titolo } : {}) }); }
+        catch (e) { if (e.name !== 'AbortError') toast('Non riesco ad aprire il menu: riprova'); return; }
+        if (gi + 1 < g) { paint.g = gi + 1; paint(); } else { state = 'done'; paint(); }
+      };
+    } else if (state === 'done') {
+      const where = mode() === 'share' ? 'Le trovi nell\'app Foto.' : mode() === 'download' ? 'Le trovi nella Galleria, nell\'album «Download».' : 'Il file .zip è nella cartella Download.';
+      el.innerHTML = `${head}<div class="okc">${ic('check')}</div><h3>${shareOnly ? 'Fatto' : n === 1 ? 'Salvata' : 'Salvate'}</h3><p>${shareOnly ? '' : where}</p>
+        <button class="btn plain" data-ok>Fatto</button>`;
+      $('[data-ok]', el).onclick = () => history.back();
+    } else if (state === 'err') {
+      el.innerHTML = `${head}<h3>Non ci sono riuscito</h3><p>La connessione si è interrotta. Le foto già salvate restano; riprova per le altre.</p><button class="btn warm" data-re>Riprova</button>`;
+      $('[data-re]', el).onclick = () => run();
+    }
+  }
+  async function run() {
+    abort = false; state = 'prep'; ready = []; paint.g = 0; paint(0);
+    const m = mode();
+    try {
+      if (m === 'download') {
+        for (let j = 0; j < list.length; j++) { if (abort) return; const f = await getFile(list[j]); save(f, f.name); paint(j + 1); await new Promise(r => setTimeout(r, 350)); }
+        state = 'done'; paint(); return;
+      }
+      const files = [];
+      for (let j = 0; j < list.length; j++) { if (abort) return; files.push(await getFile(list[j])); paint(j + 1); }
+      if (m === 'zip') { save(await zip(files.map(f => [f.name, f])), `${(A.titolo || 'album').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.zip`); state = 'done'; paint(); return; }
+      ready = files; state = 'ready'; paint();
+    } catch (e) { if (!abort) { state = 'err'; paint(); } }
+  }
+  function save(blob, name) { const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = name; document.body.append(l); l.click(); setTimeout(() => { URL.revokeObjectURL(u); l.remove(); }, 4000); }
+  return {
+    open(items, share = false) {
+      if (!el) build();
+      list = items; shareOnly = share; scrim.classList.add('on'); el.classList.add('on'); document.body.classList.add('lock');
+      history.pushState({ sh: 1 }, ''); run();
+    },
+    close() { if (!el || !el.classList.contains('on')) return; abort = true; scrim.classList.remove('on'); el.classList.remove('on'); if (!$('.vw.on,.st.on')) document.body.classList.remove('lock'); if (state === 'done' && sel) selMode(false); },
+    demo(items, st, done) { if (!el) build(); list = items; state = st; scrim.classList.add('on'); el.classList.add('on'); if (st === 'ready') ready = items; paint(done); },   // per le prove
+  };
+})();
+
+// zip senza compressione (solo per il computer); i File si leggono uno alla volta
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const datas = files.map(([, f]) => f);
+  return (async () => {
+    for (let j = 0; j < files.length; j++) {
+      const name = files[j][0], data = new Uint8Array(await datas[j].arrayBuffer());
+      let c = 0xffffffff; for (let i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ (c >>> 8); const crc = (c ^ 0xffffffff) >>> 0;
+      const nb = enc.encode(name), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, data);
+      const cd = new DataView(new ArrayBuffer(46));
+      cd.setUint32(0, 0x02014b50, true); cd.setUint16(4, 20, true); cd.setUint16(6, 20, true); cd.setUint16(8, 0x0800, true); cd.setUint32(16, crc, true); cd.setUint32(20, data.length, true); cd.setUint32(24, data.length, true); cd.setUint16(28, nb.length, true); cd.setUint32(42, off, true);
+      central.push(new Uint8Array(cd.buffer), nb); off += 30 + nb.length + data.length;
+    }
+    const size = central.reduce((s, p) => s + p.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+  })();
+}
+
+if (DEMO) { const s = document.createElement('script'); s.src = 'demo.js'; s.onload = load; s.onerror = () => dead('Demo non trovata', 'Manca demo.js.'); document.head.append(s); }
+else load();
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
